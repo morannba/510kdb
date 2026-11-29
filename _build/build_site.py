@@ -168,7 +168,9 @@ def page(path, title, desc, body, crumbs=None, jsonld=None, noindex=False):
     cr = ''
     if crumbs:
         cr = '<div class="crumbs">' + ' › '.join(f'<a href="{u}">{esc(t)}</a>' if u else esc(t) for t, u in crumbs) + '</div>'
-        items = [{"@type": "ListItem", "position": i + 1, "name": t, **({"item": SITE + u} if u else {})} for i, (t, u) in enumerate(crumbs)]
+        # Google requires "item" on every ListItem except the last, so skip URL-less middle crumbs
+        ld = [(t, u) for i, (t, u) in enumerate(crumbs) if u or i == len(crumbs) - 1]
+        items = [{"@type": "ListItem", "position": i + 1, "name": t, **({"item": SITE + u} if u else {})} for i, (t, u) in enumerate(ld)]
         jsonld = (jsonld or []) + [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": items}]
     ld = ''.join(f'<script type="application/ld+json">{json.dumps(j, separators=(",", ":"))}</script>' for j in (jsonld or []))
     h = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
