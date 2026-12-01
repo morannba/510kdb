@@ -158,6 +158,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 #res{max-width:620px;margin:0 auto;text-align:left}#res a{display:block;padding:8px 12px;background:#fff;border:1px solid var(--line);border-top:0}#res a small{color:var(--mute)}
 footer{border-top:1px solid var(--line);background:#fff;color:var(--mute);font-size:13px;padding:20px 0}
 .faq h3{font-size:16px;margin:16px 0 4px}.faq p{margin:0;color:#33434f}.muted{color:var(--mute);font-size:14px}td.d{white-space:nowrap}
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px;margin:8px 0 4px;padding:0 2px;border-bottom:1px solid var(--line)}.bars div{flex:1;background:var(--brand);border-radius:3px 3px 0 0;min-height:2px;position:relative}.bars div span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mute)}.barx{display:flex;gap:3px;font-size:11px;color:var(--mute);padding:0 2px}.barx div{flex:1;text-align:center;overflow:hidden}
+.lf{background:var(--brand2);border:1px solid #bfe0e8;border-radius:10px;padding:18px;margin:20px 0}.lf h2{margin:0 0 4px}.lf form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.lf input,.lf select{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}.lf button{grid-column:1/-1;padding:12px;border:0;border-radius:6px;background:var(--brand);color:#fff;font-size:16px;font-weight:600;cursor:pointer}.lf .hp{position:absolute;left:-9999px}.lf .msg{grid-column:1/-1;margin:0;font-size:14px}
+@media(max-width:640px){.lf form{grid-template-columns:1fr}}
 @media(max-width:640px){.top nav{display:none}h1{font-size:23px}.hero h1{font-size:26px}td:nth-child(4),th:nth-child(4){display:none}}"""
 
 SEARCH_JS = """(function(){var idx=null,f=document.querySelectorAll('form.s');function load(cb){if(idx)return cb();fetch('/search-index.json').then(function(r){return r.json()}).then(function(j){idx=j;cb()})}
@@ -200,6 +203,27 @@ def page(path, title, desc, body, crumbs=None, jsonld=None, noindex=False):
     with open(os.path.join(d, 'index.html'), 'w') as f: f.write(h)
     return url
 
+LEAD_API = 'https://check.growthwithmoran.com/api/device-lead'
+def lead_form(device=''):
+    d = esc(device)
+    return f"""<div class="lf" id="help"><h2>Need help with your 510(k) submission?</h2><p class="muted" style="margin:0">Get matched with an experienced FDA regulatory consultant for predicate research, 510(k) preparation, De Novo or FDA questions. Free, no obligation.</p>
+<form onsubmit="return kLead(this)"><input name="name" placeholder="Your name" autocomplete="name"><input name="email" type="email" placeholder="Work email *" required autocomplete="email">
+<input name="company" placeholder="Company" autocomplete="organization"><input name="phone" placeholder="Phone (optional)" autocomplete="tel">
+<select name="need"><option value="510(k) submission">New 510(k) submission</option><option value="Predicate research">Predicate device research</option><option value="De Novo">De Novo request</option><option value="AI response / deficiency">FDA AI request / deficiency letter</option><option value="Regulatory strategy">Regulatory strategy / classification</option><option value="Other">Other</option></select>
+<select name="timeline"><option value="">Timeline</option><option>ASAP</option><option>1-3 months</option><option>3-6 months</option><option>Just researching</option></select>
+<input name="company_fax" class="hp" tabindex="-1" autocomplete="off"><input type="hidden" name="device" value="{d}"><button type="submit">Get matched with a consultant</button><p class="msg"></p></form></div>"""
+
+LEAD_JS = """window.kLead=function(f){var m=f.querySelector('.msg'),b=f.querySelector('button'),d={};new FormData(f).forEach(function(v,k){d[k]=v});d.page=location.pathname;b.disabled=true;m.textContent='Sending...';
+fetch('""" + 'https://check.growthwithmoran.com/api/device-lead' + """',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){if(j.ok){f.innerHTML='<p class="msg"><b>Thanks!</b> A regulatory consultant will contact you within one business day.</p>';(window.dataLayer=window.dataLayer||[]).push({event:'generate_lead',lead_type:'510k_help',page_path:location.pathname})}else{m.textContent=j.error||'Something went wrong';b.disabled=false}}).catch(function(){m.textContent='Network error, please try again';b.disabled=false});return false};"""
+
+def bar_chart(counts):
+    if not counts: return ''
+    ys = list(range(min(counts), max(counts) + 1))[-20:]
+    mx = max(counts.get(y, 0) for y in ys) or 1
+    bars = ''.join(f'<div style="height:{max(2, round(100 * counts.get(y, 0) / mx))}%" title="{y}: {counts.get(y, 0)}"><span>{counts.get(y, 0) or ""}</span></div>' for y in ys)
+    labels = ''.join(f'<div>{str(y)[2:] if len(ys) > 10 else y}</div>' for y in ys)
+    return f'<div class="bars" role="img" aria-label="510(k) clearances per year">{bars}</div><div class="barx">{labels}</div>'
+
 def klink(r):
     k = r['k_number']
     return f'/k/{k.lower()}/' if k in BUILT else fda_url(k)
@@ -216,7 +240,7 @@ urls = collections.defaultdict(list)
 if os.path.exists(A.out): shutil.rmtree(A.out)
 os.makedirs(A.out)
 open(os.path.join(A.out, 's.css'), 'w').write(CSS)
-open(os.path.join(A.out, 's.js'), 'w').write(SEARCH_JS)
+open(os.path.join(A.out, 's.js'), 'w').write(SEARCH_JS + LEAD_JS)
 
 # ---------- K pages ----------
 for r in built:
@@ -267,15 +291,28 @@ for r in built:
     urls['k'].append((u, r['decision_date']))
 
 # ---------- company pages ----------
+pc_comp = {pc: collections.Counter(r['ckey'] for r in rs if r['ckey'] in COMPANIES) for pc, rs in by_pc.items() if pc}
+pc_comp_top = {pc: c.most_common(60) for pc, c in pc_comp.items()}
 for key in COMPANIES:
     rs = by_company[key]; name = company_name[key]; s = company_slug[key]
+    yc = collections.Counter(int(r['decision_date'][:4]) for r in rs if r['decision_date'])
+    sim = collections.Counter()
+    for p, n in collections.Counter(r['product_code'] for r in rs).most_common(6):
+        if not p: continue
+        for k2, n2 in pc_comp_top.get(p, []):
+            if k2 != key: sim[k2] += min(n, n2)
+    similar = [k2 for k2, _ in sim.most_common(12)]
+    recent5 = sum(v for y, v in yc.items() if y >= max(yc) - 4) if yc else 0
     pcs = collections.Counter(r['product_code'] for r in rs).most_common(8)
     first, last = rs[-1]['decision_date'], rs[0]['decision_date']
     meddays = statistics.median([r['days'] for r in rs if r['days'] is not None and r['days'] >= 0] or [0])
     countries = collections.Counter(COUNTRY.get(r['country_code'], r['country_code']) for r in rs).most_common(1)
     body = f"""<h1>{esc(name)} FDA 510(k) clearances</h1><p class="lead">{len(rs)} FDA 510(k) premarket notification{'s' if len(rs) > 1 else ''} from {esc(name)}{', ' + esc(countries[0][0]) if countries and countries[0][0] else ''}, from {first[:4]} to {last[:4]}. Median FDA review time: {int(meddays)} days.</p>
 <div class="card"><dl class="facts"><div><dt>Total 510(k)s</dt><dd>{len(rs)}</dd></div><div><dt>Most recent</dt><dd><a href="{klink(rs[0])}">{rs[0]['k_number']}</a> · {fmt_date(last)}</dd></div><div><dt>First</dt><dd>{fmt_date(first)}</dd></div><div><dt>Median review</dt><dd>{int(meddays)} days</dd></div></dl></div>
-<h2>Top product codes</h2><div class="grid">{''.join(f'<a href="/product-code/{p.lower()}/">{p} · {esc(pc_name(p))}<small>{n} clearance{"s" if n > 1 else ""}</small></a>' for p, n in pcs if p)}</div>
+<h2>{esc(name)} 510(k) clearances by year</h2>{bar_chart(yc)}<p class="muted">{plural(recent5, 'clearance')} in the last five years of activity ({max(yc) - 4}-{max(yc)}).</p>
+<h2>Top product codes and device categories</h2><div class="grid">{''.join(f'<a href="/product-code/{p.lower()}/">{p} · {esc(pc_name(p))}<small>{n} clearance{"s" if n > 1 else ""}</small></a>' for p, n in pcs if p)}</div>
+{lead_form(name)}
+{('<h2>Similar companies</h2><p class="muted">Companies with 510(k) clearances under the same product codes.</p><div class="grid">' + ''.join(f'<a href="/company/{company_slug[k2]}/">{esc(company_name[k2])}<small>{plural(len(by_company[k2]), "510(k)")}</small></a>' for k2 in similar) + '</div>') if similar else ''}
 <h2>All {esc(name)} 510(k)s</h2>{ktable(rs, show_company=False, limit=500)}{'<p class="muted">Showing the 500 most recent.</p>' if len(rs) > 500 else ''}"""
     u = page(f'/company/{s}/', f'{name} FDA 510(k) Clearances ({len(rs)}) | {NAME}'[:120],
              f'All {len(rs)} FDA 510(k) clearances from {name}: device names, K numbers, product codes, decision dates and review times. Latest: {rs[0]["k_number"]} ({last}).',
