@@ -18,7 +18,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('data'); ap.add_argument('out')
 ap.add_argument('--site-url', default='https://510kdb.com')
 ap.add_argument('--since', default='2010')
-ap.add_argument('--gtm-id', default='')
+ap.add_argument('--gtm-id', default='GTM-TGT64XRL')
 ap.add_argument('--name', default='510k Database')
 ap.add_argument('--limit', type=int, default=0, help='debug: cap number of K pages')
 A = ap.parse_args()
@@ -173,6 +173,10 @@ def gtm_head():
             "var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;"
             f"j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);}})(window,document,'script','dataLayer','{A.gtm_id}');</script>")
 
+def gtm_body():
+    if not A.gtm_id: return ''
+    return f'<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={A.gtm_id}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>'
+
 def page(path, title, desc, body, crumbs=None, jsonld=None, noindex=False):
     url = SITE + path
     cr = ''
@@ -185,7 +189,7 @@ def page(path, title, desc, body, crumbs=None, jsonld=None, noindex=False):
     ld = ''.join(f'<script type="application/ld+json">{json.dumps(j, separators=(",", ":"))}</script>' for j in (jsonld or []))
     h = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{url}">
-{'<meta name="robots" content="noindex">' if noindex else ''}<link rel="stylesheet" href="/s.css"><meta property="og:title" content="{esc(title)}"><meta property="og:url" content="{url}">{ld}{gtm_head()}</head><body>
+{'<meta name="robots" content="noindex">' if noindex else ''}<link rel="stylesheet" href="/s.css"><meta property="og:title" content="{esc(title)}"><meta property="og:url" content="{url}">{ld}{gtm_head()}</head><body>{gtm_body()}
 <header><div class="wrap top"><a class="logo" href="/">510k<span>DB</span></a><nav><a href="/specialty/">Specialties</a><a href="/product-code/">Product codes</a><a href="/year/{max(YEARS)}/">Latest</a></nav>
 <form class="s" action="/" role="search"><input type="search" name="q" placeholder="K number, company or device type" aria-label="Search"></form></div></header>
 <main class="wrap">{cr}{body}</main>
