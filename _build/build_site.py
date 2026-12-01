@@ -29,6 +29,16 @@ TODAY = datetime.date.today().isoformat()
 K = json.load(gzip.open(os.path.join(A.data, 'k510.json.gz'), 'rt'))
 C = {c['product_code']: c for c in json.load(gzip.open(os.path.join(A.data, 'classification.json.gz'), 'rt'))}
 esc = lambda s: html.escape(str(s or ''), quote=True)
+DECISION = {
+    'SESE': 'Substantially Equivalent', 'SESD': 'Substantially Equivalent with Drug', 'SESK': 'Substantially Equivalent - Kit',
+    'SEKD': 'Substantially Equivalent - Kit with Drugs', 'SESU': 'Substantially Equivalent with Limitations',
+    'SESP': 'Substantially Equivalent - Postmarket Surveillance Required', 'SN': 'Substantially Equivalent for Some Indications',
+    'ST': 'Substantially Equivalent - Subject to Tracking Reg.', 'PT': 'Substantially Equivalent - Subject to Tracking & PMS',
+    'SI': 'Substantially Equivalent - Market after Inspection', 'DENG': 'De Novo Granted'}
+for r in K:
+    if r.get('decision_code') in DECISION and (r.get('decision_description') or 'Unknown') == 'Unknown':
+        r['decision_description'] = DECISION[r['decision_code']]
+SUBMISSION = {'1': '510(k) premarket notification', '2': 'Premarket Approval (PMA)', '4': '510(k) exempt'}
 
 # ---------- normalisation ----------
 SUFFIX = re.compile(r'\b(inc|incorporated|llc|l\.l\.c|ltd|limited|corp|corporation|co|company|gmbh|ag|sa|s\.a|srl|s\.r\.l|spa|s\.p\.a|bv|b\.v|nv|plc|pty|kg|ab|oy|as|a/s|lp|l\.p|pte|sas|s\.a\.s|kk|co\.,? ?ltd)\b\.?', re.I)
@@ -211,8 +221,9 @@ for r in built:
     cslug = company_slug[comp_key]
     country = COUNTRY.get(r['country_code'], r['country_code'])
     loc = ', '.join(x for x in [title_case(r['city']), r['state'] if r['country_code'] == 'US' else '', country] if x)
-    cleared = r['decision_code'].startswith('SE')
-    status = '<span class="badge">Cleared · ' + esc(r['decision_description']) + '</span>' if cleared else '<span class="badge b2">' + esc(r['decision_description'] or r['decision_code']) + '</span>'
+    cleared = r['decision_code'].startswith('SE') or r['decision_code'] in ('SN', 'ST', 'PT', 'SI')
+    denovo = r['decision_code'] == 'DENG'
+    status = ('<span class="badge">De Novo granted</span>' if denovo else '') or '<span class="badge">Cleared · ' + esc(r['decision_description']) + '</span>' if cleared else '<span class="badge b2">' + esc(r['decision_description'] or r['decision_code']) + '</span>'
     days = r['days']; med = pc_days.get(pc)
     speed = ''
     if days is not None and med:
@@ -235,7 +246,7 @@ for r in built:
     yr = r['decision_date'][:4]
     body = f"""<h1>{esc(dev)} ({k})</h1><p class="lead">{status} FDA 510(k) premarket notification from <a href="/company/{cslug}/">{esc(comp)}</a>, decided {fmt_date(r['decision_date'])}.</p>
 <div class="card"><dl class="facts">{fhtml}</dl>{btns}</div>
-<h2>What this clearance means</h2><p>{esc(comp)} submitted 510(k) {k} for the {esc(dev)} on {fmt_date(r['date_received'])}. The FDA found the device <b>{esc((r['decision_description'] or '').lower())}</b> to a legally marketed predicate device on {fmt_date(r['decision_date'])}, which allows it to be marketed in the United States under product code {pc} ({esc(pc_name(pc))}{', Class ' + cls if cls else ''}).{speed}</p>
+<h2>What this clearance means</h2><p>{esc(comp)} submitted 510(k) {k} for the {esc(dev)} on {fmt_date(r['date_received'])}. {f"The FDA granted the De Novo request on {fmt_date(r['decision_date'])}, creating a new device type that" if denovo else f"The FDA found the device <b>{esc((r['decision_description'] or '').lower())}</b> to a legally marketed predicate device on {fmt_date(r['decision_date'])}, which"} allows it to be marketed in the United States under product code {pc} ({esc(pc_name(pc))}{', Class ' + cls if cls else ''}).{speed}</p>
 {f'<div class="card"><b>Product code {pc} definition:</b> {esc(definition)}</div>' if definition else ''}
 {f'<h2>Other {esc(pc_name(pc))} clearances ({pc})</h2>' + ktable(same_pc) + f'<p><a href="/product-code/{pc.lower()}/">All {len(by_pc[pc])} {pc} clearances →</a></p>' if same_pc else ''}
 {f'<h2>More 510(k)s from {esc(comp)}</h2>' + ktable(same_co, show_company=False) + f'<p><a href="/company/{cslug}/">All {len(by_company[comp_key])} clearances from {esc(comp)} →</a></p>' if same_co else ''}
@@ -272,17 +283,31 @@ pc_list = sorted((pc for pc in by_pc if pc), key=lambda p: -len(by_pc[p]))
 for pc in pc_list:
     rs = by_pc[pc]; c = C.get(pc, {}); nm = pc_name(pc); fr = friendly_device(c.get('device_name') or nm)
     tops = collections.Counter(r['ckey'] for r in rs).most_common(10)
-    body = f"""<h1>FDA-cleared {esc(fr)} devices ({pc})</h1><p class="lead">{len(rs)} FDA 510(k) clearances under product code <b>{pc}</b> ({esc(nm)}){', Class ' + esc(c.get('device_class')) + ' device' if c.get('device_class') else ''}. Median review time {int(pc_days.get(pc) or 0)} days.</p>
+    body = f"""<h1>FDA-cleared {esc(fr)} devices ({pc})</h1><p class="lead">FDA product code <b>{pc}</b>: {len(rs)} FDA 510(k) clearances ({esc(nm)}){', Class ' + esc(c.get('device_class')) + ' device' if c.get('device_class') else ''}. Median review time {int(pc_days.get(pc) or 0)} days.</p>
 <div class="card"><dl class="facts"><div><dt>Product code</dt><dd>{pc}</dd></div><div><dt>Device name</dt><dd>{esc(nm)}</dd></div><div><dt>Class</dt><dd>{esc(c.get('device_class',''))}</dd></div><div><dt>Regulation</dt><dd>{('21 CFR ' + esc(c.get('regulation_number'))) if c.get('regulation_number') else ''}</dd></div><div><dt>Specialty</dt><dd>{esc(c.get('medical_specialty_description',''))}</dd></div><div><dt>Implant</dt><dd>{'Yes' if c.get('implant_flag') == 'Y' else 'No'}</dd></div></dl>
 {f'<p><b>Definition:</b> {esc(c.get("definition"))}</p>' if c.get('definition') else ''}</div>
 <h2>Top companies</h2><div class="grid">{''.join(f'<a href="/company/{company_slug[k]}/">{esc(company_name[k])}<small>{n} clearance{"s" if n > 1 else ""}</small></a>' if k in COMPANIES else f'<a>{esc(company_name[k])}<small>{plural(n, "clearance")}</small></a>' for k, n in tops)}</div>
 <h2>All {pc} 510(k) clearances</h2>{ktable(rs, limit=500)}"""
-    u = page(f'/product-code/{pc.lower()}/', f'FDA Cleared {fr} Devices: {len(rs)} 510(k)s ({pc})'[:120],
+    u = page(f'/product-code/{pc.lower()}/', f'FDA Cleared {fr} Devices | Product Code {pc} ({len(rs)} 510(k){"s" if len(rs) > 1 else ""})'[:120],
              f'List of {len(rs)} FDA-cleared {fr} devices (product code {pc}, {nm}) with company, K number and decision date. Latest {rs[0]["decision_date"]}.',
              body, crumbs=[('Home', '/'), ('Product codes', '/product-code/'), (pc, None)])
     urls['pc'].append((u, rs[0]['decision_date']))
-body = '<h1>FDA device product codes</h1><p class="lead">Every FDA product code with at least one 510(k) clearance, by number of clearances.</p><table><tr><th>Code</th><th>Device</th><th>510(k)s</th></tr>' + ''.join(f'<tr><td><a href="/product-code/{p.lower()}/">{p}</a></td><td>{esc(pc_name(p))}</td><td>{len(by_pc[p])}</td></tr>' for p in pc_list) + '</table>'
-page('/product-code/', 'FDA Medical Device Product Codes (510k) | ' + NAME, 'All FDA medical device product codes with 510(k) clearances, device names and counts.', body, crumbs=[('Home', '/'), ('Product codes', None)])
+def cls_txt(c):
+    return c.get('device_class') if c.get('device_class') in ('1', '2', '3') else ''
+other_pcs = sorted(p for p in C if p and p not in by_pc)
+for pc in other_pcs:
+    c = C[pc]; nm = pc_name(pc); fr = friendly_device(c.get('device_name') or nm); cl = cls_txt(c); sub = SUBMISSION.get(c.get('submission_type_id'), '')
+    path_txt = {'2': f'Devices under this code reach the U.S. market through Premarket Approval (PMA), not a 510(k), which is why no 510(k) clearances are listed.',
+                '4': f'This device type is exempt from 510(k) premarket notification, so manufacturers can usually market it without an FDA clearance (subject to the limitations of the exemption).'}.get(c.get('submission_type_id'), 'No 510(k) clearances are recorded under this product code in the FDA 510(k) database.')
+    body = f"""<h1>FDA product code {pc}: {esc(fr)}</h1><p class="lead">{esc(nm)}{', a Class ' + cl + ' medical device' if cl else ''}{' regulated under 21 CFR ' + esc(c.get('regulation_number')) if c.get('regulation_number') else ''}. {path_txt}</p>
+<div class="card"><dl class="facts"><div><dt>Product code</dt><dd>{pc}</dd></div><div><dt>Device name</dt><dd>{esc(nm)}</dd></div><div><dt>Class</dt><dd>{cl or esc(c.get('device_class', ''))}</dd></div><div><dt>Regulation</dt><dd>{('21 CFR ' + esc(c.get('regulation_number'))) if c.get('regulation_number') else ''}</dd></div><div><dt>Specialty</dt><dd>{esc(c.get('medical_specialty_description', ''))}</dd></div><div><dt>Premarket pathway</dt><dd>{esc(sub)}</dd></div><div><dt>Implant</dt><dd>{'Yes' if c.get('implant_flag') == 'Y' else 'No'}</dd></div><div><dt>Life sustaining</dt><dd>{'Yes' if c.get('life_sustain_support_flag') == 'Y' else 'No'}</dd></div></dl>
+{f'<p><b>Definition:</b> {esc(c.get("definition"))}</p>' if c.get('definition') else ''}</div>
+<p>Check the <a href="https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfPCD/classification.cfm?id={pc}">FDA product classification record for {pc}</a> for the current status. New to these terms? See the <a href="/glossary/">510(k) glossary</a>.</p>"""
+    u = page(f'/product-code/{pc.lower()}/', f'FDA Product Code {pc}: {fr}' + (f' (Class {cl})' if cl else ''), f'FDA product code {pc} is {nm}' + (f', a Class {cl} device' if cl else '') + (f' ({sub})' if sub else '') + '. Regulation, definition and premarket pathway.',
+             body, crumbs=[('Home', '/'), ('Product codes', '/product-code/'), (pc, None)])
+    urls['pc'].append((u, TODAY))
+body = '<h1>FDA device product codes</h1><p class="lead">Every FDA medical device product code, by number of 510(k) clearances. Codes with no 510(k)s are usually PMA devices or 510(k)-exempt.</p><table><tr><th>Code</th><th>Device</th><th>510(k)s</th></tr>' + ''.join(f'<tr><td><a href="/product-code/{p.lower()}/">{p}</a></td><td>{esc(pc_name(p))}</td><td>{len(by_pc[p])}</td></tr>' for p in pc_list) + ''.join(f'<tr><td><a href="/product-code/{p.lower()}/">{p}</a></td><td>{esc(pc_name(p))}</td><td>0</td></tr>' for p in other_pcs) + '</table>'
+page('/product-code/', 'FDA Medical Device Product Codes (510k) | ' + NAME, 'All FDA medical device product codes: device names, 510(k) clearance counts, PMA and 510(k)-exempt codes.', body, crumbs=[('Home', '/'), ('Product codes', None)])
 
 # ---------- specialties ----------
 for sp, rs in SPEC.items():
@@ -306,7 +331,35 @@ for y, rs in YEARS.items():
 page('/about/', f'About {NAME}', f'How {NAME} is built from the FDA 510(k) database.', f"""<h1>About {esc(NAME)}</h1>
 <p>{esc(NAME)} is a fast, free way to search the U.S. FDA 510(k) premarket notification database. Every page is generated from the FDA's own public data (openFDA), refreshed regularly. We add context the FDA site does not show in one place: review times compared with the median for the same product code, other clearances from the same company, and similar devices.</p>
 <h2>Data</h2><p>{len(K):,} 510(k) decisions from 1976 to {K[0]['decision_date'][:4]}, {len(C):,} product codes. Detailed pages exist for decisions since {A.since}; older records link to the FDA.</p>
-<h2>Disclaimer</h2><p>This site is not affiliated with the FDA. A 510(k) clearance means the FDA found a device substantially equivalent to a legally marketed device; it is not an "approval". Always verify on fda.gov before relying on any record.</p>""", crumbs=[('Home', '/'), ('About', None)])
+<h2>Disclaimer</h2><p>This site is not affiliated with the FDA. A 510(k) clearance means the FDA found a device substantially equivalent to a legally marketed device; it is not an "approval". Always verify on fda.gov before relying on any record.</p><p>Unfamiliar terms? See the <a href="/glossary/">510(k) glossary</a>.</p>""", crumbs=[('Home', '/'), ('About', None)])
+
+# ---------- glossary ----------
+GLOSS = [
+ ('510(k)', '510k', 'A premarket notification sent to the FDA at least 90 days before marketing a medical device, showing it is substantially equivalent to a legally marketed (predicate) device. Most Class II devices reach the U.S. market this way.'),
+ ('K number', 'k-number', 'The ID of a 510(k), for example K213456: the letter K, the last two digits of the fiscal year the FDA received it, and a four-digit sequence number.'),
+ ('DEN number (De Novo)', 'de-novo', 'De Novo requests are numbered DEN followed by digits, for example DEN090011. A De Novo creates a new device type for novel low-to-moderate risk devices that have no predicate. Once granted, the device can serve as a predicate for future 510(k)s.'),
+ ('Product code', 'product-code', 'A three-letter code the FDA assigns to each generic device type, for example OOA or ILY. It links a device to its classification regulation, device class and review panel. Searches like "FDA OOA" are product code lookups: <a href="/product-code/">browse all product codes</a>.'),
+ ('Device class (I, II, III)', 'device-class', 'Class I devices are low risk and mostly exempt from premarket review. Class II devices usually need a 510(k). Class III devices are high risk and usually need Premarket Approval (PMA).'),
+ ('Regulation number', 'regulation-number', 'The section of Title 21 of the Code of Federal Regulations (21 CFR, parts 862 to 892) that classifies the device type, for example 21 CFR 884.5200.'),
+ ('Predicate device', 'predicate', 'The legally marketed device a 510(k) compares itself to in order to show substantial equivalence.'),
+ ('Substantially Equivalent (SESE)', 'sese', 'The decision code for a cleared 510(k): the device is as safe and effective as its predicate. Related codes: SESD (with drug), SESK (kit), SEKD (kit with drugs), SESU (with limitations), SESP (postmarket surveillance required), SN (for some indications), ST and PT (subject to tracking).'),
+ ('DENG', 'deng', 'Decision code meaning De Novo granted.'),
+ ('Cleared vs approved', 'cleared-vs-approved', 'A 510(k) device is "FDA cleared". "FDA approved" applies to devices that went through Premarket Approval (PMA). Many products marketed as "FDA approved" are actually cleared.'),
+ ('PMA (Premarket Approval)', 'pma', 'The FDA review for most Class III devices. It requires valid scientific evidence, usually clinical data, that the device is safe and effective. PMA devices are not in the 510(k) database.'),
+ ('510(k) exempt', 'exempt', 'Device types the FDA has exempted from premarket notification, mostly Class I and some Class II devices. They can be marketed without a 510(k), within the limits of the exemption.'),
+ ('Traditional, Special and Abbreviated 510(k)', 'clearance-type', 'Traditional is the standard submission. Special is for changes to a manufacturer\'s own cleared device. Abbreviated relies on guidance documents, special controls or recognized standards.'),
+ ('Third party review', 'third-party', 'Some 510(k)s are reviewed first by an FDA-accredited third party organization, which then sends a recommendation to the FDA.'),
+ ('Review panel (advisory committee)', 'review-panel', 'The medical specialty group that reviews a device type, such as Cardiovascular, Radiology or Orthopedic. <a href="/specialty/">Browse by specialty</a>.'),
+ ('Summary vs statement', 'summary-statement', 'Each 510(k) includes either a 510(k) summary of the safety and effectiveness information or a statement that this information will be provided on request. Summaries are published as PDFs on fda.gov.'),
+ ('Review time', 'review-time', 'Days between the date the FDA received the 510(k) and the decision date. Each clearance page on this site compares it with the median for the same product code.'),
+ ('UDI and GUDID', 'udi', 'The Unique Device Identifier printed on device labels, stored in the FDA GUDID database. A UDI is different from a K number. Barcode data such as lot or internal codes (for example values after GS1 application identifier 90) is not a 510(k) number.'),
+]
+page('/glossary/', 'FDA 510(k) Glossary: K Numbers, Product Codes, Decision Codes | ' + NAME, 'Plain-English glossary of FDA 510(k) terms: K and DEN numbers, product codes, device classes, SESE and other decision codes, cleared vs approved, PMA, exemptions.',
+     '<h1>FDA 510(k) glossary</h1><p class="lead">The terms and codes you will see in the FDA 510(k) database, explained in plain English.</p><div class="card">' + ''.join(f'<p><b>{esc(t)}:</b> {d}</p>' for t, a, d in GLOSS) + '</div>'
+     + '<div class="faq"><h2>FAQ</h2>' + ''.join(f'<h3 id="{a}">What is {esc(t)}?</h3><p>{d}</p>' for t, a, d in GLOSS[:4]) + '</div>',
+     crumbs=[('Home', '/'), ('Glossary', None)],
+     jsonld=[{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": f"What is {t}?", "acceptedAnswer": {"@type": "Answer", "text": re.sub('<[^>]+>', '', d)}} for t, a, d in GLOSS]}])
+urls['hub'].append((SITE + '/glossary/', TODAY))
 
 # ---------- home ----------
 latest = built[:25]
@@ -320,7 +373,7 @@ home = f"""<div class="hero"><h1>510(k) Database Search</h1><p class="lead">Sear
 <h2>Companies with the most 510(k)s</h2><div class="grid">{''.join(f'<a href="/company/{company_slug[k]}/">{esc(company_name[k])}<small>{len(by_company[k]):,} clearances</small></a>' for k in topco)}</div>
 <h2>Browse by year</h2><div class="grid">{''.join(f'<a href="/year/{y}/">{y}<small>{len(YEARS[y]):,} clearances</small></a>' for y in sorted(YEARS, reverse=True))}</div>
 <div class="faq"><h2>About the FDA 510(k) database</h2><h3>What is a 510(k)?</h3><p>A 510(k) is a premarket submission to the FDA showing that a medical device is substantially equivalent to a legally marketed (predicate) device. Most Class II devices reach the U.S. market this way.</p>
-<h3>What is a K number?</h3><p>Each 510(k) gets a number like K213456: "K", the two-digit fiscal year it was received, and a four-digit sequence. Type it in the search box to jump to its record.</p>
+<h3>What is a K number?</h3><p>Each 510(k) gets a number like K213456: "K", the two-digit fiscal year it was received, and a four-digit sequence. Type it in the search box to jump to its record. More terms in the <a href="/glossary/">510(k) glossary</a>.</p>
 <h3>Is FDA cleared the same as FDA approved?</h3><p>No. "Cleared" means the device passed the 510(k) process. "Approved" refers to the stricter Premarket Approval (PMA) process for high-risk devices.</p></div>"""
 page('/', '510(k) Database: Search FDA 510k Clearances by K Number, Company, Device', f'Free, fast FDA 510(k) database search: {len(K):,} premarket notifications with K numbers, companies, product codes, review times and summary PDFs. Updated {TODAY}.',
      home, jsonld=[{"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": SITE + '/',
@@ -329,6 +382,7 @@ page('/', '510(k) Database: Search FDA 510k Clearances by K Number, Company, Dev
 # ---------- search index ----------
 idx = [[company_name[k], f'/company/{company_slug[k]}/', f'{len(by_company[k])} 510(k)s'] for k in sorted(COMPANIES, key=lambda k: -len(by_company[k]))]
 idx += [[f'{pc_name(p)} ({p})', f'/product-code/{p.lower()}/', f'{len(by_pc[p])} clearances'] for p in pc_list]
+idx += [[f'{pc_name(p)} ({p})', f'/product-code/{p.lower()}/', '0 clearances'] for p in other_pcs]
 idx.sort(key=lambda x: -int(re.match(r'\d+', x[2]).group()))
 json.dump(idx, open(os.path.join(A.out, 'search-index.json'), 'w'), separators=(',', ':'))
 
