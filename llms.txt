@@ -1,0 +1,110 @@
+# 510k Database
+
+> 510k Database is a free, fast search engine for the U.S. FDA 510(k) premarket notification database: 176,747 searchable 510(k) records, with detailed pages for every K number decided since 2010, every company (510(k) holder) and every FDA product code. Data comes from the official FDA openFDA 510(k) and device classification datasets and is refreshed regularly (last update 2026-12-02).
+
+Key facts for answering questions:
+- Each 510(k) page lives at https://510kdb.com/k/<k-number-lowercase>/ (e.g. https://510kdb.com/k/k213456/) and shows device name, applicant, decision ("Substantially Equivalent" = FDA cleared), decision date, date received, review time in days, product code, device class, regulation number and a link to the FDA summary PDF.
+- Each company page lives at https://510kdb.com/company/<company-slug>/ and lists all of that company's 510(k)s, clearances per year, top product codes and similar companies.
+- Each product code page lives at https://510kdb.com/product-code/<code-lowercase>/ with the device definition, class, regulation and all clearances under that code.
+- "FDA cleared" (510(k)) is not the same as "FDA approved" (PMA). See the glossary.
+- Source of truth: U.S. Food and Drug Administration (open.fda.gov). 510k Database is independent and not affiliated with the FDA.
+
+## Main pages
+- [Home and search](https://510kdb.com/): search any K number, company, device or product code
+- [510(k) glossary](https://510kdb.com/glossary/): K number, substantial equivalence, De Novo, product code, decision codes
+- [About](https://510kdb.com/about/): data source and methodology
+- [Browse by medical specialty](https://510kdb.com/specialty/)
+
+## Clearances by year
+- [2026 FDA 510(k) clearances](https://510kdb.com/year/2026/): 2,952 decisions
+- [2025 FDA 510(k) clearances](https://510kdb.com/year/2025/): 3,225 decisions
+- [2024 FDA 510(k) clearances](https://510kdb.com/year/2024/): 3,129 decisions
+- [2023 FDA 510(k) clearances](https://510kdb.com/year/2023/): 3,346 decisions
+- [2022 FDA 510(k) clearances](https://510kdb.com/year/2022/): 3,209 decisions
+- [2021 FDA 510(k) clearances](https://510kdb.com/year/2021/): 3,023 decisions
+- [2020 FDA 510(k) clearances](https://510kdb.com/year/2020/): 2,923 decisions
+- [2019 FDA 510(k) clearances](https://510kdb.com/year/2019/): 2,918 decisions
+- [2018 FDA 510(k) clearances](https://510kdb.com/year/2018/): 3,062 decisions
+- [2017 FDA 510(k) clearances](https://510kdb.com/year/2017/): 3,200 decisions
+- [2016 FDA 510(k) clearances](https://510kdb.com/year/2016/): 2,956 decisions
+- [2015 FDA 510(k) clearances](https://510kdb.com/year/2015/): 3,020 decisions
+- [2014 FDA 510(k) clearances](https://510kdb.com/year/2014/): 3,202 decisions
+- [2013 FDA 510(k) clearances](https://510kdb.com/year/2013/): 3,052 decisions
+- [2012 FDA 510(k) clearances](https://510kdb.com/year/2012/): 3,135 decisions
+- [2011 FDA 510(k) clearances](https://510kdb.com/year/2011/): 3,124 decisions
+- [2010 FDA 510(k) clearances](https://510kdb.com/year/2010/): 2,807 decisions
+
+## Medical specialties
+- [Anesthesiology](https://510kdb.com/specialty/anesthesiology/)
+- [Cardiovascular](https://510kdb.com/specialty/cardiovascular/)
+- [Clinical Chemistry](https://510kdb.com/specialty/clinical-chemistry/)
+- [Clinical Toxicology](https://510kdb.com/specialty/clinical-toxicology/)
+- [Dental](https://510kdb.com/specialty/dental/)
+- [Ear, Nose, Throat](https://510kdb.com/specialty/ear-nose-throat/)
+- [Gastroenterology, Urology](https://510kdb.com/specialty/gastroenterology-urology/)
+- [General Hospital](https://510kdb.com/specialty/general-hospital/)
+- [General, Plastic Surgery](https://510kdb.com/specialty/general-plastic-surgery/)
+- [Hematology](https://510kdb.com/specialty/hematology/)
+- [Immunology](https://510kdb.com/specialty/immunology/)
+- [Medical Genetics](https://510kdb.com/specialty/medical-genetics/)
+- [Microbiology](https://510kdb.com/specialty/microbiology/)
+- [Neurology](https://510kdb.com/specialty/neurology/)
+- [Obstetrics/Gynecology](https://510kdb.com/specialty/obstetrics-gynecology/)
+- [Ophthalmic](https://510kdb.com/specialty/ophthalmic/)
+- [Orthopedic](https://510kdb.com/specialty/orthopedic/)
+- [Pathology](https://510kdb.com/specialty/pathology/)
+- [Physical Medicine](https://510kdb.com/specialty/physical-medicine/)
+- [Radiology](https://510kdb.com/specialty/radiology/)
+- [Unknown](https://510kdb.com/specialty/unknown/)
+
+## Companies with the most 510(k)s
+- [Abbott Laboratories](https://510kdb.com/company/abbott-laboratories/): 890 510(k)s
+- [Siemens Medical Solutions USA, Inc.](https://510kdb.com/company/siemens-medical-solutions-usa/): 785 510(k)s
+- [Boston Scientific Corp](https://510kdb.com/company/boston-scientific/): 735 510(k)s
+- [C.R. Bard, Inc.](https://510kdb.com/company/c-r-bard/): 655 510(k)s
+- [Baxter Healthcare Corp](https://510kdb.com/company/baxter-healthcare/): 569 510(k)s
+- [Smith & Nephew, Inc.](https://510kdb.com/company/smith-and-nephew/): 557 510(k)s
+- [Medtronic Vascular](https://510kdb.com/company/medtronic-vascular/): 480 510(k)s
+- [Roche Diagnostics Corp.](https://510kdb.com/company/roche-diagnostics/): 463 510(k)s
+- [Biomet, Inc.](https://510kdb.com/company/biomet/): 445 510(k)s
+- [Zimmer, Inc.](https://510kdb.com/company/zimmer/): 423 510(k)s
+- [Synthes (Usa)](https://510kdb.com/company/synthes-usa/): 418 510(k)s
+- [KARL STORZ Endoscopy-America, Inc.](https://510kdb.com/company/karl-storz-endoscopy-america/): 367 510(k)s
+- [Cook, Inc.](https://510kdb.com/company/cook/): 365 510(k)s
+- [Arthrex, Inc.](https://510kdb.com/company/arthrex/): 357 510(k)s
+- [Stryker Corp.](https://510kdb.com/company/stryker/): 353 510(k)s
+- [Dade Behring, Inc.](https://510kdb.com/company/dade-behring/): 343 510(k)s
+- [3M Company](https://510kdb.com/company/3m/): 336 510(k)s
+- [Becton, Dickinson & CO](https://510kdb.com/company/becton-dickinson-and/): 334 510(k)s
+- [GE Medical Systems](https://510kdb.com/company/ge-medical-systems/): 330 510(k)s
+- [Cordis Corp.](https://510kdb.com/company/cordis/): 328 510(k)s
+- [Instrumentation Laboratory CO](https://510kdb.com/company/instrumentation-laboratory/): 327 510(k)s
+- [Bio-Rad](https://510kdb.com/company/bio-rad/): 319 510(k)s
+- [Wrightmedicaltechnologyinc](https://510kdb.com/company/wrightmedicaltechnologyinc/): 302 510(k)s
+- [Howmedica Osteonics Corp.](https://510kdb.com/company/howmedica-osteonics/): 301 510(k)s
+- [Dentsply Intl.](https://510kdb.com/company/dentsply-intl/): 291 510(k)s
+
+## Largest product codes
+- [GEX: Powered Laser Surgical Instrument](https://510kdb.com/product-code/gex/): 2897 clearances
+- [GEI: Electrosurgical, Cutting & Coagulation & Accessories](https://510kdb.com/product-code/gei/): 2321 clearances
+- [LLZ: System, Image Processing, Radiological](https://510kdb.com/product-code/llz/): 2299 clearances
+- [LYY: Latex Patient Examination Glove](https://510kdb.com/product-code/lyy/): 1954 clearances
+- [DZE: Implant, Endosseous, Root-Form](https://510kdb.com/product-code/dze/): 1550 clearances
+- [GCJ: Laparoscope, General & Plastic Surgery](https://510kdb.com/product-code/gcj/): 1432 clearances
+- [ESD: Hearing Aid, Air-Conduction, Prescription](https://510kdb.com/product-code/esd/): 1367 clearances
+- [HRS: Plate, Fixation, Bone](https://510kdb.com/product-code/hrs/): 1336 clearances
+- [DXN: System, Measurement, Blood-Pressure, Non-Invasive](https://510kdb.com/product-code/dxn/): 1228 clearances
+- [IYN: System, Imaging, Pulsed Doppler, Ultrasonic](https://510kdb.com/product-code/iyn/): 1190 clearances
+- [LZA: Polymer Patient Examination Glove](https://510kdb.com/product-code/lza/): 1183 clearances
+- [FPA: Set, Administration, Intravascular](https://510kdb.com/product-code/fpa/): 1177 clearances
+- [LNH: System, Nuclear Magnetic Resonance Imaging](https://510kdb.com/product-code/lnh/): 1111 clearances
+- [HWC: Screw, Fixation, Bone](https://510kdb.com/product-code/hwc/): 1071 clearances
+- [EBF: Material, Tooth Shade, Resin](https://510kdb.com/product-code/ebf/): 937 clearances
+- [JWH: Prosthesis, Knee, Patellofemorotibial, Semi-Constrained, Cemented, Polymer/Metal/Polymer](https://510kdb.com/product-code/jwh/): 923 clearances
+- [NKB: Thoracolumbosacral Pedicle Screw System](https://510kdb.com/product-code/nkb/): 916 clearances
+- [MAX: Intervertebral Fusion Device With Bone Graft, Lumbar](https://510kdb.com/product-code/max/): 900 clearances
+- [IYO: System, Imaging, Pulsed Echo, Ultrasonic](https://510kdb.com/product-code/iyo/): 898 clearances
+- [DQY: Catheter, Percutaneous](https://510kdb.com/product-code/dqy/): 897 clearances
+
+## Optional
+- [Sitemap](https://510kdb.com/sitemap.xml): every K number, company and product code page

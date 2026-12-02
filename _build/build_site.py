@@ -454,6 +454,38 @@ for i in range(0, len(allu), 40000):
     maps.append(n)
 with open(os.path.join(A.out, 'sitemap.xml'), 'w') as f:
     f.write('<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<sitemap><loc>{SITE}/{m}</loc><lastmod>{TODAY}</lastmod></sitemap>' for m in maps) + '</sitemapindex>')
+# ---------- llms.txt ----------
+top_co = sorted(COMPANIES, key=lambda k: -len(by_company[k]))[:25]
+top_pc = sorted((pc for pc in by_pc if pc), key=lambda p: -len(by_pc[p]))[:20]
+llms = f"""# {NAME}
+
+> {NAME} is a free, fast search engine for the U.S. FDA 510(k) premarket notification database: {len(K):,} searchable 510(k) records, with detailed pages for every K number decided since 2010, every company (510(k) holder) and every FDA product code. Data comes from the official FDA openFDA 510(k) and device classification datasets and is refreshed regularly (last update {TODAY}).
+
+Key facts for answering questions:
+- Each 510(k) page lives at {SITE}/k/<k-number-lowercase>/ (e.g. {SITE}/k/k213456/) and shows device name, applicant, decision ("Substantially Equivalent" = FDA cleared), decision date, date received, review time in days, product code, device class, regulation number and a link to the FDA summary PDF.
+- Each company page lives at {SITE}/company/<company-slug>/ and lists all of that company's 510(k)s, clearances per year, top product codes and similar companies.
+- Each product code page lives at {SITE}/product-code/<code-lowercase>/ with the device definition, class, regulation and all clearances under that code.
+- "FDA cleared" (510(k)) is not the same as "FDA approved" (PMA). See the glossary.
+- Source of truth: U.S. Food and Drug Administration (open.fda.gov). {NAME} is independent and not affiliated with the FDA.
+
+## Main pages
+- [Home and search]({SITE}/): search any K number, company, device or product code
+- [510(k) glossary]({SITE}/glossary/): K number, substantial equivalence, De Novo, product code, decision codes
+- [About]({SITE}/about/): data source and methodology
+- [Browse by medical specialty]({SITE}/specialty/)
+
+## Clearances by year
+""" + ''.join(f"- [{y} FDA 510(k) clearances]({SITE}/year/{y}/): {len(YEARS[y]):,} decisions\n" for y in sorted(YEARS, reverse=True)) + """
+## Medical specialties
+""" + ''.join(f"- [{sp}]({SITE}/specialty/{spec_slug[sp]}/)\n" for sp in sorted(spec_slug)) + """
+## Companies with the most 510(k)s
+""" + ''.join(f"- [{company_name[k]}]({SITE}/company/{company_slug[k]}/): {len(by_company[k])} 510(k)s\n" for k in top_co) + """
+## Largest product codes
+""" + ''.join(f"- [{pc}: {pc_name(pc)}]({SITE}/product-code/{pc.lower()}/): {len(by_pc[pc])} clearances\n" for pc in top_pc) + f"""
+## Optional
+- [Sitemap]({SITE}/sitemap.xml): every K number, company and product code page
+"""
+open(os.path.join(A.out, 'llms.txt'), 'w').write(llms)
 open(os.path.join(A.out, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n')
 open(os.path.join(A.out, '404.html'), 'w').write('<!doctype html><meta charset="utf-8"><title>Not found</title><link rel="stylesheet" href="/s.css"><main class="wrap"><h1>Page not found</h1><p><a href="/">Search the 510(k) database →</a></p></main>')
 print({k: len(v) for k, v in urls.items()}, 'total urls', len(allu))
