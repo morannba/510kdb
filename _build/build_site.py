@@ -75,6 +75,12 @@ def friendly_device(name):
 def fmt_date(d):
     try: return datetime.date.fromisoformat(d).strftime('%B %-d, %Y')
     except Exception: return d or ''
+def short_date(d):
+    try: return datetime.date.fromisoformat(d).strftime('%b %-d, %Y')
+    except Exception: return d or ''
+def clip(t, n):
+    t = re.sub(r'\s+,', ',', t or '')
+    return t if len(t) <= n else t[:n - 1].rsplit(' ', 1)[0].rstrip(' ,;-(') + '…'
 def days_between(a, b):
     try: return (datetime.date.fromisoformat(b) - datetime.date.fromisoformat(a)).days
     except Exception: return None
@@ -285,8 +291,12 @@ for r in built:
            "description": f"510(k) premarket notification {k} for {dev} by {comp}, decided {r['decision_date']}.",
            "creator": {"@type": "Organization", "name": "U.S. Food and Drug Administration"}, "license": "https://open.fda.gov/license/",
            "dateModified": r['decision_date'], "url": SITE + f'/k/{k.lower()}/'}]
-    u = page(f'/k/{k.lower()}/', f'{k}: {dev} | FDA 510(k) {yr} | {comp}'[:120],
-             f'FDA 510(k) {k} for {dev} by {comp}. Decision: {r["decision_description"]} on {fmt_date(r["decision_date"])}. Product code {pc}, review time {days} days, summary PDF.',
+    verb = 'De Novo Granted' if denovo else ('FDA Cleared' if cleared else (r['decision_description'] or 'FDA Decision'))
+    ttl = f'{k}: {clip(dev, 48)} – {verb} {short_date(r["decision_date"])} | {clip(comp, 40)}'
+    dsc = (f'{comp} received ' + ('De Novo' if denovo else 'FDA 510(k) clearance' if cleared else f'an FDA 510(k) decision ({r["decision_description"]})') +
+           f' for {dev} ({k}) on {fmt_date(r["decision_date"])}. Product code {pc} ({pc_name(pc)}){", Class " + cls if cls else ""}'
+           + (f', reviewed in {days} days' if days is not None else '') + '. ' + ('Summary PDF, ' if pdf else '') + 'similar devices and more from this company.')
+    u = page(f'/k/{k.lower()}/', ttl, clip(dsc, 300),
              body, crumbs=[('Home', '/'), (r['advisory_committee_description'] or 'Other', f'/specialty/{spec_slug[r["advisory_committee_description"] or "Other"]}/'), (pc, f'/product-code/{pc.lower()}/'), (k, None)], jsonld=jl)
     urls['k'].append((u, r['decision_date']))
 
@@ -314,8 +324,13 @@ for key in COMPANIES:
 {lead_form(name)}
 {('<h2>Similar companies</h2><p class="muted">Companies with 510(k) clearances under the same product codes.</p><div class="grid">' + ''.join(f'<a href="/company/{company_slug[k2]}/">{esc(company_name[k2])}<small>{plural(len(by_company[k2]), "510(k)")}</small></a>' for k2 in similar) + '</div>') if similar else ''}
 <h2>All {esc(name)} 510(k)s</h2>{ktable(rs, show_company=False, limit=500)}{'<p class="muted">Showing the 500 most recent.</p>' if len(rs) > 500 else ''}"""
-    u = page(f'/company/{s}/', f'{name} FDA 510(k) Clearances ({len(rs)}) | {NAME}'[:120],
-             f'All {len(rs)} FDA 510(k) clearances from {name}: device names, K numbers, product codes, decision dates and review times. Latest: {rs[0]["k_number"]} ({last}).',
+    yrs = f'{first[:4]}–{last[:4]}' if first[:4] != last[:4] else last[:4]
+    ttl = f'{clip(name, 55)}: {plural(len(rs), "FDA 510(k) Clearance")} ({yrs}) & Devices'
+    topn = [friendly_device(pc_name(p)) for p, _ in pcs[:2] if p]
+    dsc = (f'{name} has {plural(len(rs), "FDA 510(k) clearance")}' + (' since ' + first[:4] if len(rs) > 1 else '') +
+           f'. Latest: {rs[0]["k_number"]} for {rs[0]["device_name"]} ({short_date(last)}).' +
+           (f' Top devices: {", ".join(topn)}.' if topn else '') + ' Full list with K numbers, dates and review times.')
+    u = page(f'/company/{s}/', ttl, clip(dsc, 300),
              body, crumbs=[('Home', '/'), ('Companies', None), (name, None)])
     urls['company'].append((u, last))
 
@@ -416,7 +431,7 @@ home = f"""<div class="hero"><h1>510(k) Database Search</h1><p class="lead">Sear
 <div class="faq"><h2>About the FDA 510(k) database</h2><h3>What is a 510(k)?</h3><p>A 510(k) is a premarket submission to the FDA showing that a medical device is substantially equivalent to a legally marketed (predicate) device. Most Class II devices reach the U.S. market this way.</p>
 <h3>What is a K number?</h3><p>Each 510(k) gets a number like K213456: "K", the two-digit fiscal year it was received, and a four-digit sequence. Type it in the search box to jump to its record. More terms in the <a href="/glossary/">510(k) glossary</a>.</p>
 <h3>Is FDA cleared the same as FDA approved?</h3><p>No. "Cleared" means the device passed the 510(k) process. "Approved" refers to the stricter Premarket Approval (PMA) process for high-risk devices.</p></div>"""
-page('/', '510(k) Database: Search FDA 510k Clearances by K Number, Company, Device', f'Free, fast FDA 510(k) database search: {len(K):,} premarket notifications with K numbers, companies, product codes, review times and summary PDFs. Updated {TODAY}.',
+page('/', f'510k Database: Search {len(K):,} FDA 510(k) Clearances for Free', f'Free 510k database search: look up any FDA 510(k) by K number, company, device or product code. {len(K):,} clearances with decision dates, review times and summary PDFs. Updated {TODAY}.',
      home, jsonld=[{"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": SITE + '/',
                     "potentialAction": {"@type": "SearchAction", "target": SITE + "/?q={search_term_string}", "query-input": "required name=search_term_string"}}])
 
