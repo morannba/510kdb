@@ -220,7 +220,7 @@ def lead_form(device=''):
 <input name="company_fax" class="hp" tabindex="-1" autocomplete="off"><input type="hidden" name="device" value="{d}"><button type="submit">Get matched with a consultant</button><p class="msg"></p></form></div>"""
 
 LEAD_JS = """window.kLead=function(f){var m=f.querySelector('.msg'),b=f.querySelector('button'),d={};new FormData(f).forEach(function(v,k){d[k]=v});d.page=location.pathname;b.disabled=true;m.textContent='Sending...';
-fetch('""" + 'https://check.growthwithmoran.com/api/device-lead' + """',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){if(j.ok){f.innerHTML='<p class="msg"><b>Thanks!</b> A regulatory consultant will contact you within one business day.</p>';(window.dataLayer=window.dataLayer||[]).push({event:'generate_lead',lead_type:'510k_help',page_path:location.pathname})}else{m.textContent=j.error||'Something went wrong';b.disabled=false}}).catch(function(){m.textContent='Network error, please try again';b.disabled=false});return false};"""
+fetch('""" + 'https://check.growthwithmoran.com/api/device-lead' + """',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){if(j.ok){f.innerHTML='<p class="msg"><b>Thanks!</b> A regulatory consultant will contact you within one business day.</p>';(window.dataLayer=window.dataLayer||[]).push({event:'generate_lead',lead_type:'510k_help',page_path:location.pathname});(function(){dataLayer.push(arguments)})('event','generate_lead',{lead_type:'510k_help',send_to:'G-PS47K48DJY'})}else{m.textContent=j.error||'Something went wrong';b.disabled=false}}).catch(function(){m.textContent='Network error, please try again';b.disabled=false});return false};"""
 
 def bar_chart(counts):
     if not counts: return ''
@@ -282,6 +282,7 @@ for r in built:
 <div class="card"><dl class="facts">{fhtml}</dl>{btns}</div>
 <h2>What this clearance means</h2><p>{esc(comp)} submitted 510(k) {k} for the {esc(dev)} on {fmt_date(r['date_received'])}. {f"The FDA granted the De Novo request on {fmt_date(r['decision_date'])}, creating a new device type that" if denovo else f"The FDA found the device <b>{esc((r['decision_description'] or '').lower())}</b> to a legally marketed predicate device on {fmt_date(r['decision_date'])}, which"} allows it to be marketed in the United States under product code {pc} ({esc(pc_name(pc))}{', Class ' + cls if cls else ''}).{speed}</p>
 {f'<div class="card"><b>Product code {pc} definition:</b> {esc(definition)}</div>' if definition else ''}
+{lead_form(f'{dev} ({k})')}
 {f'<h2>Other {esc(pc_name(pc))} clearances ({pc})</h2>' + ktable(same_pc) + f'<p><a href="/product-code/{pc.lower()}/">All {len(by_pc[pc])} {pc} clearances →</a></p>' if same_pc else ''}
 {f'<h2>More 510(k)s from {esc(comp)}</h2>' + ktable(same_co, show_company=False) + f'<p><a href="/company/{cslug}/">All {len(by_company[comp_key])} clearances from {esc(comp)} →</a></p>' if same_co else ''}
 <div class="faq"><h2>FAQ</h2><h3>Is the {esc(dev)} FDA cleared?</h3><p>{'Yes. ' if cleared else ''}FDA 510(k) {k} received the decision "{esc(r['decision_description'])}" on {fmt_date(r['decision_date'])}.</p>
