@@ -52,7 +52,7 @@ def slugify(s):
     return re.sub(r'[^a-z0-9]+', '-', (s or '').lower()).strip('-')[:80] or 'x'
 
 def title_case(s):
-    s = (s or '').strip()
+    s = (s or '').strip().translate({0x93: '"', 0x94: '"', 0x92: "'", 0x91: "'", 0x96: '-', 0x97: '-'})
     if not s: return s
     if s.isupper() or s.islower():
         small = {'and','or','of','for','the','with','to','in','on','a','an','by'}
@@ -167,6 +167,8 @@ footer{border-top:1px solid var(--line);background:#fff;color:var(--mute);font-s
 .bars{display:flex;align-items:flex-end;gap:3px;height:120px;margin:8px 0 4px;padding:0 2px;border-bottom:1px solid var(--line)}.bars div{flex:1;background:var(--brand);border-radius:3px 3px 0 0;min-height:2px;position:relative}.bars div span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mute)}.barx{display:flex;gap:3px;font-size:11px;color:var(--mute);padding:0 2px}.barx div{flex:1;text-align:center;overflow:hidden}
 .lf{background:var(--brand2);border:1px solid #bfe0e8;border-radius:10px;padding:18px;margin:20px 0}.lf h2{margin:0 0 4px}.lf form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.lf input,.lf select{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}.lf button{grid-column:1/-1;padding:12px;border:0;border-radius:6px;background:var(--brand);color:#fff;font-size:16px;font-weight:600;cursor:pointer}.lf .hp{position:absolute;left:-9999px}.lf .msg{grid-column:1/-1;margin:0;font-size:14px}
 @media(max-width:640px){.lf form{grid-template-columns:1fr}}
+.wrap:has(.cols){max-width:1240px}.cols{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:28px;align-items:start}.side{position:sticky;top:14px}.side .lf{margin:20px 0}.side .lf form{grid-template-columns:1fr;gap:8px}.side .lf h2{font-size:19px}.fab{display:none}
+@media(max-width:980px){.cols{grid-template-columns:1fr}.side{position:static}.fab{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:50;text-align:center;padding:13px;background:var(--brand);color:#fff;border-radius:8px;font-weight:600;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}body{padding-bottom:70px}}
 @media(max-width:640px){.top nav{display:none}h1{font-size:23px}.hero h1{font-size:26px}td:nth-child(4),th:nth-child(4){display:none}}"""
 
 SEARCH_JS = """(function(){var idx=null,f=document.querySelectorAll('form.s');function load(cb){if(idx)return cb();fetch('/search-index.json').then(function(r){return r.json()}).then(function(j){idx=j;cb()})}
@@ -224,6 +226,9 @@ LEAD_JS = """window.kLead=function(f){var m=f.querySelector('.msg'),b=f.querySel
 d.access_key='""" + WEB3FORMS_KEY + """';d.subject='510kdb lead: '+(d.need||'510(k) help')+(d.company?' - '+d.company:'');d.from_name='510kdb.com';d.replyto=d.email;d.botcheck='';
 fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){if(j.success){f.innerHTML='<p class="msg"><b>Thanks!</b> A regulatory consultant will contact you within one business day.</p>';(window.dataLayer=window.dataLayer||[]).push({event:'generate_lead',lead_type:'510k_help',page_path:location.pathname});(function(){dataLayer.push(arguments)})('event','generate_lead',{lead_type:'510k_help',send_to:'G-PS47K48DJY'})}else{m.textContent=j.message||'Something went wrong';b.disabled=false}}).catch(function(){m.textContent='Network error, please try again';b.disabled=false});return false};"""
 
+def with_side(body, form):
+    return f'<div class="cols"><div class="main">{body}</div><aside class="side">{form}</aside></div><a class="fab" href="#help">Need 510(k) help? Get matched with a consultant</a>'
+
 def bar_chart(counts):
     if not counts: return ''
     ys = list(range(min(counts), max(counts) + 1))[-20:]
@@ -262,9 +267,11 @@ for r in built:
     status = ('<span class="badge">De Novo granted</span>' if denovo else '') or '<span class="badge">Cleared · ' + esc(r['decision_description']) + '</span>' if cleared else '<span class="badge b2">' + esc(r['decision_description'] or r['decision_code']) + '</span>'
     days = r['days']; med = pc_days.get(pc)
     speed = ''
-    if days is not None and med:
+    if days is not None and not pc:
+        speed = f' The FDA review took <b>{plural(days, "day")}</b>.'
+    if days is not None and pc and med:
         rel = 'faster than' if days < med * 0.9 else ('slower than' if days > med * 1.1 else 'about the same as')
-        speed = f' The FDA review took <b>{plural(days, 'day')}</b>, {rel} the median of {int(med)} days for product code {pc}.'
+        speed = f' The FDA review took <b>{plural(days, 'day')}</b>, {rel} the median of {int(med)} days for product code {pc}.' if pc else f' The FDA review took <b>{plural(days, 'day')}</b>.'
     cls = r['device_class'] or c.get('device_class', '')
     facts = [('510(k) number', k), ('Decision', fmt_date(r['decision_date'])), ('Received', fmt_date(r['date_received'])),
              ('Review time', plural(days, 'day') if days is not None else ''), ('Applicant', f'<a href="/company/{cslug}/">{esc(comp)}</a>'),
@@ -276,15 +283,14 @@ for r in built:
     fhtml = ''.join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in facts if b and b != esc(''))
     pdf = pdf_url(k)
     btns = '<div class="btns">' + (f'<a href="{pdf}" rel="nofollow">510(k) {esc(r["statement_or_summary"] or "summary")} (PDF)</a>' if pdf else '') + f'<a class="alt" href="{fda_url(k)}" rel="nofollow">Official FDA record</a></div>'
-    same_pc = [x for x in by_pc[pc] if x['k_number'] != k][:10]
+    same_pc = [x for x in by_pc[pc] if x['k_number'] != k][:10] if pc else []
     same_co = [x for x in by_company[comp_key] if x['k_number'] != k][:10]
     definition = (c.get('definition') or '').strip()
     yr = r['decision_date'][:4]
     body = f"""<h1>{esc(dev)} ({k})</h1><p class="lead">{status} FDA 510(k) premarket notification from <a href="/company/{cslug}/">{esc(comp)}</a>, decided {fmt_date(r['decision_date'])}.</p>
 <div class="card"><dl class="facts">{fhtml}</dl>{btns}</div>
-<h2>What this clearance means</h2><p>{esc(comp)} submitted 510(k) {k} for the {esc(dev)} on {fmt_date(r['date_received'])}. {f"The FDA granted the De Novo request on {fmt_date(r['decision_date'])}, creating a new device type that" if denovo else f"The FDA found the device <b>{esc((r['decision_description'] or '').lower())}</b> to a legally marketed predicate device on {fmt_date(r['decision_date'])}, which"} allows it to be marketed in the United States under product code {pc} ({esc(pc_name(pc))}{', Class ' + cls if cls else ''}).{speed}</p>
+<h2>What this clearance means</h2><p>{esc(comp)} submitted 510(k) {k} for the {esc(dev)} on {fmt_date(r['date_received'])}. {f"The FDA granted the De Novo request on {fmt_date(r['decision_date'])}, creating a new device type that" if denovo else f"The FDA found the device <b>{esc((r['decision_description'] or '').lower())}</b> to a legally marketed predicate device on {fmt_date(r['decision_date'])}, which"} allows it to be marketed in the United States{f' under product code {pc} ({esc(pc_name(pc))}' + (', Class ' + cls if cls else '') + ')' if pc else ''}.{speed}</p>
 {f'<div class="card"><b>Product code {pc} definition:</b> {esc(definition)}</div>' if definition else ''}
-{lead_form(f'{dev} ({k})')}
 {f'<h2>Other {esc(pc_name(pc))} clearances ({pc})</h2>' + ktable(same_pc) + f'<p><a href="/product-code/{pc.lower()}/">All {len(by_pc[pc])} {pc} clearances →</a></p>' if same_pc else ''}
 {f'<h2>More 510(k)s from {esc(comp)}</h2>' + ktable(same_co, show_company=False) + f'<p><a href="/company/{cslug}/">All {len(by_company[comp_key])} clearances from {esc(comp)} →</a></p>' if same_co else ''}
 <div class="faq"><h2>FAQ</h2><h3>Is the {esc(dev)} FDA cleared?</h3><p>{'Yes. ' if cleared else ''}FDA 510(k) {k} received the decision "{esc(r['decision_description'])}" on {fmt_date(r['decision_date'])}.</p>
@@ -297,10 +303,11 @@ for r in built:
     verb = 'De Novo Granted' if denovo else ('FDA Cleared' if cleared else (r['decision_description'] or 'FDA Decision'))
     ttl = f'{k}: {clip(dev, 48)} – {verb} {short_date(r["decision_date"])} | {clip(comp, 40)}'
     dsc = (f'{comp} received ' + ('De Novo' if denovo else 'FDA 510(k) clearance' if cleared else f'an FDA 510(k) decision ({r["decision_description"]})') +
-           f' for {dev} ({k}) on {fmt_date(r["decision_date"])}. Product code {pc} ({pc_name(pc)}){", Class " + cls if cls else ""}'
+           f' for {dev} ({k}) on {fmt_date(r["decision_date"])}. ' + (f'Product code {pc} ({pc_name(pc)}){", Class " + cls if cls else ""}' if pc else 'Product code not assigned')
            + (f', reviewed in {days} days' if days is not None else '') + '. ' + ('Summary PDF, ' if pdf else '') + 'similar devices and more from this company.')
+    body = with_side(body, lead_form(f'{dev} ({k})'))
     u = page(f'/k/{k.lower()}/', ttl, clip(dsc, 300),
-             body, crumbs=[('Home', '/'), (r['advisory_committee_description'] or 'Other', f'/specialty/{spec_slug[r["advisory_committee_description"] or "Other"]}/'), (pc, f'/product-code/{pc.lower()}/'), (k, None)], jsonld=jl)
+             body, crumbs=[('Home', '/'), (r['advisory_committee_description'] or 'Other', f'/specialty/{spec_slug[r["advisory_committee_description"] or "Other"]}/'), (pc, f'/product-code/{pc.lower()}/' if pc else None), (k, None)], jsonld=jl)
     urls['k'].append((u, r['decision_date']))
 
 # ---------- company pages ----------
@@ -324,7 +331,6 @@ for key in COMPANIES:
 <div class="card"><dl class="facts"><div><dt>Total 510(k)s</dt><dd>{len(rs)}</dd></div><div><dt>Most recent</dt><dd><a href="{klink(rs[0])}">{rs[0]['k_number']}</a> · {fmt_date(last)}</dd></div><div><dt>First</dt><dd>{fmt_date(first)}</dd></div><div><dt>Median review</dt><dd>{int(meddays)} days</dd></div></dl></div>
 <h2>{esc(name)} 510(k) clearances by year</h2>{bar_chart(yc)}<p class="muted">{plural(recent5, 'clearance')} in the last five years of activity ({max(yc) - 4}-{max(yc)}).</p>
 <h2>Top product codes and device categories</h2><div class="grid">{''.join(f'<a href="/product-code/{p.lower()}/">{p} · {esc(pc_name(p))}<small>{n} clearance{"s" if n > 1 else ""}</small></a>' for p, n in pcs if p)}</div>
-{lead_form(name)}
 {('<h2>Similar companies</h2><p class="muted">Companies with 510(k) clearances under the same product codes.</p><div class="grid">' + ''.join(f'<a href="/company/{company_slug[k2]}/">{esc(company_name[k2])}<small>{plural(len(by_company[k2]), "510(k)")}</small></a>' for k2 in similar) + '</div>') if similar else ''}
 <h2>All {esc(name)} 510(k)s</h2>{ktable(rs, show_company=False, limit=500)}{'<p class="muted">Showing the 500 most recent.</p>' if len(rs) > 500 else ''}"""
     yrs = f'{first[:4]}–{last[:4]}' if first[:4] != last[:4] else last[:4]
@@ -333,6 +339,7 @@ for key in COMPANIES:
     dsc = (f'{name} has {plural(len(rs), "FDA 510(k) clearance")}' + (' since ' + first[:4] if len(rs) > 1 else '') +
            f'. Latest: {rs[0]["k_number"]} for {rs[0]["device_name"]} ({short_date(last)}).' +
            (f' Top devices: {", ".join(topn)}.' if topn else '') + ' Full list with K numbers, dates and review times.')
+    body = with_side(body, lead_form(name))
     u = page(f'/company/{s}/', ttl, clip(dsc, 300),
              body, crumbs=[('Home', '/'), ('Companies', None), (name, None)])
     urls['company'].append((u, last))
