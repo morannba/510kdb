@@ -108,3 +108,10 @@ Key facts for answering questions:
 
 ## Optional
 - [Sitemap](https://510kdb.com/sitemap.xml): every K number, company and product code page
+
+## Guides
+- [510(k) number lookup: how to find a K number and read the clearance record](https://510kdb.com/blog/510k-number-lookup/): How to look up a 510(k) number (K number), what each part of a K number means, where to find a device's K number, and how to read the FDA clearance record.
+- [How much does a 510(k) cost in 2027? FDA user fees and the rest of the budget](https://510kdb.com/blog/510k-submission-cost/): The FDA 510(k) user fee for FY 2027 is $28,653, or $7,163 for small businesses. Full FY 2027 fee table plus the other costs of a 510(k) submission.
+- [510(k) vs De Novo vs PMA: which FDA pathway does your device need?](https://510kdb.com/blog/510k-vs-de-novo-vs-pma/): Compare the three FDA premarket pathways: 510(k), De Novo and PMA. Who needs each one, evidence required, FY 2027 user fees and typical review times.
+- [How long does FDA 510(k) review take? Real review times from FDA data](https://510kdb.com/blog/fda-510k-review-time/): Median FDA 510(k) review time is about 4 months (126 calendar days in 2025). Review times by year, specialty and 510(k) type, from 176,747 FDA decisions.
+- [How to find a predicate device for your 510(k), step by step](https://510kdb.com/blog/how-to-find-a-predicate-device/): A step-by-step method to find and choose a predicate device for a 510(k): identify the product code, shortlist recent clearances, read 510(k) summaries, compare.

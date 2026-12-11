@@ -201,7 +201,7 @@ def page(path, title, desc, body, crumbs=None, jsonld=None, noindex=False):
     h = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{url}">
 {'<meta name="robots" content="noindex">' if noindex else ''}<link rel="stylesheet" href="/s.css"><meta property="og:title" content="{esc(title)}"><meta property="og:url" content="{url}">{ld}{gtm_head()}</head><body>{gtm_body()}
-<header><div class="wrap top"><a class="logo" href="/">510k<span>DB</span></a><nav><a href="/specialty/">Specialties</a><a href="/product-code/">Product codes</a><a href="/year/{max(YEARS)}/">Latest</a></nav>
+<header><div class="wrap top"><a class="logo" href="/">510k<span>DB</span></a><nav><a href="/specialty/">Specialties</a><a href="/product-code/">Product codes</a><a href="/blog/">Guides</a><a href="/year/{max(YEARS)}/">Latest</a></nav>
 <form class="s" action="/" role="search"><input type="search" name="q" placeholder="K number, company or device type" aria-label="Search"></form></div></header>
 <main class="wrap">{cr}{body}</main>
 <footer><div class="wrap">Data: U.S. FDA 510(k) Premarket Notification database via openFDA, updated {TODAY}. {esc(NAME)} is an independent reference and is not affiliated with the FDA. Always confirm a clearance on <a href="https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm">fda.gov</a>. · <a href="/about/">About &amp; methodology</a></div></footer>
@@ -402,7 +402,7 @@ page('/about/', f'About {NAME}', f'How {NAME} is built from the FDA 510(k) datab
 # ---------- glossary ----------
 GLOSS = [
  ('510(k)', '510k', 'A premarket notification sent to the FDA at least 90 days before marketing a medical device, showing it is substantially equivalent to a legally marketed (predicate) device. Most Class II devices reach the U.S. market this way.'),
- ('K number', 'k-number', 'The ID of a 510(k), for example K213456: the letter K, the last two digits of the fiscal year the FDA received it, and a four-digit sequence number.'),
+ ('K number', 'k-number', 'The ID of a 510(k), for example K213456: the letter K, the last two digits of the year the FDA received it, and a four-digit sequence number.'),
  ('DEN number (De Novo)', 'de-novo', 'De Novo requests are numbered DEN followed by digits, for example DEN090011. A De Novo creates a new device type for novel low-to-moderate risk devices that have no predicate. Once granted, the device can serve as a predicate for future 510(k)s.'),
  ('Product code', 'product-code', 'A three-letter code the FDA assigns to each generic device type, for example OOA or ILY. It links a device to its classification regulation, device class and review panel. Searches like "FDA OOA" are product code lookups: <a href="/product-code/">browse all product codes</a>.'),
  ('Device class (I, II, III)', 'device-class', 'Class I devices are low risk and mostly exempt from premarket review. Class II devices usually need a 510(k). Class III devices are high risk and usually need Premarket Approval (PMA).'),
@@ -439,7 +439,7 @@ home = f"""<div class="hero"><h1>510(k) Database Search</h1><p class="lead">Sear
 <h2>Companies with the most 510(k)s</h2><div class="grid">{''.join(f'<a href="/company/{company_slug[k]}/">{esc(company_name[k])}<small>{len(by_company[k]):,} clearances</small></a>' for k in topco)}</div>
 <h2>Browse by year</h2><div class="grid">{''.join(f'<a href="/year/{y}/">{y}<small>{len(YEARS[y]):,} clearances</small></a>' for y in sorted(YEARS, reverse=True))}</div>
 <div class="faq"><h2>About the FDA 510(k) database</h2><h3>What is a 510(k)?</h3><p>A 510(k) is a premarket submission to the FDA showing that a medical device is substantially equivalent to a legally marketed (predicate) device. Most Class II devices reach the U.S. market this way.</p>
-<h3>What is a K number?</h3><p>Each 510(k) gets a number like K213456: "K", the two-digit fiscal year it was received, and a four-digit sequence. Type it in the search box to jump to its record. More terms in the <a href="/glossary/">510(k) glossary</a>.</p>
+<h3>What is a K number?</h3><p>Each 510(k) gets a number like K213456: "K", the two-digit year it was received, and a four-digit sequence. Type it in the search box to jump to its record. More terms in the <a href="/glossary/">510(k) glossary</a>.</p>
 <h3>Is FDA cleared the same as FDA approved?</h3><p>No. "Cleared" means the device passed the 510(k) process. "Approved" refers to the stricter Premarket Approval (PMA) process for high-risk devices.</p></div>"""
 page('/', f'510k Database: Search {len(K):,} FDA 510(k) Clearances for Free', f'Free 510k database search: look up any FDA 510(k) by K number, company, device or product code. {len(K):,} clearances with decision dates, review times and summary PDFs. Updated {TODAY}.',
      home, jsonld=[{"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": SITE + '/',

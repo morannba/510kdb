@@ -13,3 +13,16 @@ Needs an environment that can reach download.open.fda.gov (added to "growth tool
 Pages: / (search), /k/<k>/ (clearances since --since), /company/<slug>/, /product-code/<code>/,
 /specialty/<slug>/, /year/<yyyy>/, /about/, sitemap.xml (+ sitemap-N.xml), robots.txt.
 Search = client-side over /search-index.json (companies + product codes); K numbers jump directly.
+
+## Blog (/blog/) — long-tail guides
+
+Articles: `_build/blog/<slug>.html` = `<!--meta {json} -->` header (title, description, h1, published,
+updated, status draft|published, cta, faq, related) + HTML body. Then, from the repo root:
+
+    python3 _build/build_blog.py
+
+Builds /blog/ and /blog/<slug>/ (Article + FAQ schema, sidebar lead form = same Web3Forms/kLead as data
+pages, hidden field device="blog: <slug>"), sitemap-blog.xml (added to sitemap.xml), a "510(k) guides"
+block on home/glossary/about/product-code/specialty index pages, and a Guides section in llms.txt.
+Run it again after a full build_site.py rebuild (the rebuild overwrites sitemap.xml and the hub pages).
+Rule: every number must come from the FDA data (data/k510.json.gz) or an official FDA source.
