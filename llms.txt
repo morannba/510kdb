@@ -108,3 +108,11 @@ Key facts for answering questions:
 
 ## Optional
 - [Sitemap](https://510kdb.com/sitemap.xml): every K number, company and product code page
+
+## Guides
+- [510(k) lookup: how to search a K number and read the clearance record](https://510kdb.com/blog/510k-lookup/): 510(k) lookup made simple: search any K number, company or device, learn what each part of a 510(k) number means, and how to read the FDA clearance record.
+- [510(k) cost in 2027: FDA fees and the rest of the budget](https://510kdb.com/blog/510k-submission-cost/): How much does a 510(k) cost? The FDA 510(k) fee for FY 2027 is $28,653 ($7,163 small business). Full 2027 fee table plus testing and consultant costs.
+- [510(k) vs PMA vs De Novo: differences, costs and which pathway you need](https://510kdb.com/blog/510k-vs-pma-vs-de-novo/): 510(k) vs PMA vs De Novo: what each FDA pathway requires, who needs it, FY 2027 fees and review timelines, and how to tell which one your device needs.
+- [510(k) review time and timeline: how long FDA clearance really takes](https://510kdb.com/blog/fda-510k-review-time/): How long does a 510(k) take? Median FDA 510(k) review time was 126 days in 2025. Real 510(k) timelines by year, specialty and type (Special, Traditional).
+- [FDA cleared vs FDA approved: what is the difference?](https://510kdb.com/blog/fda-cleared-vs-approved/): FDA cleared means a device passed a 510(k) and is substantially equivalent to one already on the market. FDA approved means it passed PMA. Plus registered and granted.
+- [What is a predicate device, and how to find one for your 510(k)](https://510kdb.com/blog/predicate-device/): What a predicate device is, why it decides your 510(k), and a step-by-step method to find one: product code, recent clearances, 510(k) summaries.
