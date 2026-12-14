@@ -111,6 +111,8 @@ Key facts for answering questions:
 
 ## Guides
 - [Find a 510(k) consultant: get matched, and know how to choose one](https://510kdb.com/blog/find-a-510k-consultant/): Get matched with an FDA 510(k) consultant for free. What a 510(k) consultant does, how they price, questions to ask, red flags, and how our free matching works.
+- [510(k) summary: what it contains and how to read one](https://510kdb.com/blog/510k-summary/): What a 510(k) summary is, what 21 CFR 807.92 requires in it, how it differs from a 510(k) statement, and how to use competitors' summaries to plan your own submission.
+- [Substantial equivalence: what it means in a 510(k) and how the FDA decides](https://510kdb.com/blog/substantial-equivalence/): What substantial equivalence (SE) means in an FDA 510(k), the FDA's decision questions, how to build the SE comparison, and what happens after an NSE decision.
 - [510(k) lookup: how to search a K number and read the clearance record](https://510kdb.com/blog/510k-lookup/): 510(k) lookup made simple: search any K number, company or device, learn what each part of a 510(k) number means, and how to read the FDA clearance record.
 - [510(k) cost in 2027: FDA fees and the rest of the budget](https://510kdb.com/blog/510k-submission-cost/): How much does a 510(k) cost? The FDA 510(k) fee for FY 2027 is $28,653 ($7,163 small business). Full 2027 fee table plus testing and consultant costs.
 - [510(k) submission process, step by step](https://510kdb.com/blog/510k-submission-process/): How to prepare and submit a 510(k) in 2026: classification, predicate, testing, eSTAR, user fee, FDA review clock, AI requests and the clearance letter.
