@@ -256,6 +256,10 @@ open(os.path.join(A.out, 's.css'), 'w').write(CSS)
 open(os.path.join(A.out, 's.js'), 'w').write(SEARCH_JS + LEAD_JS)
 
 # ---------- K pages ----------
+# Only K pages listed in k_index_keep.txt (those Google showed in search) are indexable; the rest get
+# noindex and stay out of the sitemap. Added 2026-12-12 after the December 2026 spam update demoted the site.
+_keep = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'k_index_keep.txt')
+K_KEEP = set(open(_keep).read().split()) if os.path.exists(_keep) else None
 for r in built:
     k = r['k_number']; pc = r['product_code']; c = C.get(pc, {})
     dev = title_case(r['device_name']); comp_key = r['ckey']; comp = company_name[comp_key]
@@ -306,9 +310,10 @@ for r in built:
            f' for {dev} ({k}) on {fmt_date(r["decision_date"])}. ' + (f'Product code {pc} ({pc_name(pc)}){", Class " + cls if cls else ""}' if pc else 'Product code not assigned')
            + (f', reviewed in {days} days' if days is not None else '') + '. ' + ('Summary PDF, ' if pdf else '') + 'similar devices and more from this company.')
     body = with_side(body, lead_form(f'{dev} ({k})'))
+    k_noindex = K_KEEP is not None and k.lower() not in K_KEEP
     u = page(f'/k/{k.lower()}/', ttl, clip(dsc, 300),
-             body, crumbs=[('Home', '/'), (r['advisory_committee_description'] or 'Other', f'/specialty/{spec_slug[r["advisory_committee_description"] or "Other"]}/'), (pc, f'/product-code/{pc.lower()}/' if pc else None), (k, None)], jsonld=jl)
-    urls['k'].append((u, r['decision_date']))
+             body, crumbs=[('Home', '/'), (r['advisory_committee_description'] or 'Other', f'/specialty/{spec_slug[r["advisory_committee_description"] or "Other"]}/'), (pc, f'/product-code/{pc.lower()}/' if pc else None), (k, None)], jsonld=jl, noindex=k_noindex)
+    if not k_noindex: urls['k'].append((u, r['decision_date']))
 
 # ---------- company pages ----------
 pc_comp = {pc: collections.Counter(r['ckey'] for r in rs if r['ckey'] in COMPANIES) for pc, rs in by_pc.items() if pc}
