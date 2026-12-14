@@ -26,7 +26,7 @@ esc = lambda s: html.escape(str(s or ''), quote=True)
 about = open(os.path.join(OUT, 'about', 'index.html')).read()
 HEADER = about[about.index('<header>'):about.index('<main class="wrap">')]
 FOOTER = about[about.index('</main>') + len('</main>'):about.index('</body>')]
-HEADER = HEADER.replace('<a href="/product-code/">Product codes</a>', '<a href="/product-code/">Product codes</a><a href="/blog/">Guides</a>')
+HEADER = HEADER.replace('<a href="/product-code/">Product codes</a>', '<a href="/product-code/">Product codes</a><a href="/blog/">Guides</a><a href="/blog/find-a-510k-consultant/"><b>Find a consultant</b></a>')
 
 
 def gtm():
@@ -44,6 +44,7 @@ def lead_form(source, heading='Need help with your 510(k) submission?',
     return f"""<div class="lf" id="help"><h2>{esc(heading)}</h2><p class="muted" style="margin:0">{esc(text)}</p>
 <form onsubmit="return kLead(this)"><input name="name" placeholder="Your name" autocomplete="name"><input name="email" type="email" placeholder="Work email *" required autocomplete="email">
 <input name="company" placeholder="Company" autocomplete="organization"><input name="phone" placeholder="Phone (optional)" autocomplete="tel">
+<input name="device_type" placeholder="Device type or product code (optional)" style="grid-column:1/-1">
 <select name="need"><option value="510(k) submission">New 510(k) submission</option><option value="Predicate research">Predicate device research</option><option value="De Novo">De Novo request</option><option value="AI response / deficiency">FDA AI request / deficiency letter</option><option value="Regulatory strategy">Regulatory strategy / classification</option><option value="Other">Other</option></select>
 <select name="timeline"><option value="">Timeline</option><option>ASAP</option><option>1-3 months</option><option>3-6 months</option><option>Just researching</option></select>
 <input name="company_fax" class="hp" tabindex="-1" autocomplete="off"><input type="hidden" name="device" value="{esc(source)}"><button type="submit">Get matched with a consultant</button><p class="msg"></p></form></div>"""
@@ -52,6 +53,7 @@ def lead_form(source, heading='Need help with your 510(k) submission?',
 BLOG_CSS = ('<style>.post{max-width:760px}.post h2{font-size:22px;margin:32px 0 10px}.post h3{font-size:17px;margin:20px 0 6px}'
             '.post p,.post li{color:#24333e}.post li{margin:4px 0}.post table{margin:10px 0 18px;background:#fff}'
             '.post .note{background:#fff8e6;border:1px solid #f0dca8;border-radius:10px;padding:12px 16px;font-size:15px}'
+            '.post .note a[href="#help"]{display:inline-block;margin-top:6px;padding:6px 12px;border-radius:6px;background:var(--brand);color:#fff;font-weight:600;text-decoration:none}'
             '.post .tldr{background:#fff;border-left:4px solid var(--brand);padding:12px 16px;border-radius:6px;margin:14px 0}'
             '.meta{color:var(--mute);font-size:13px;margin:0 0 6px}.posts a{display:block;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0;color:var(--ink)}'
             '.posts a b{display:block;font-size:17px;color:var(--brand)}.posts a small{color:var(--mute)}</style>')
@@ -83,7 +85,7 @@ def load():
         meta['slug'] = os.path.basename(fn)[:-5]
         meta['body'] = raw[m.end():].strip()
         if meta.get('status', 'draft') == 'published': posts.append(meta)
-    posts.sort(key=lambda p: p['published'], reverse=True)
+    posts.sort(key=lambda p: (bool(p.get('pin')), p['published']), reverse=True)
     return posts
 
 
@@ -109,8 +111,15 @@ for p in posts:
                      cta.get('text', 'Get matched with an experienced FDA regulatory consultant for predicate research, 510(k) preparation, De Novo or FDA questions. Free, no obligation.'))
     meta_line = f'<p class="meta">Published {fmt(p["published"])}' + (f' · Updated {fmt(p["updated"])}' if p.get('updated') and p['updated'] != p['published'] else '') + ' · 510k Database</p>'
     art = f'<article class="post"><h1>{esc(p["h1"])}</h1>{meta_line}{p["body"]}{faq_html}</article>'
-    body = (f'<div class="cols"><div class="main">{art}{rel_html}</div>'
-            f'<aside class="side">{form}</aside></div><a class="fab" href="#help">Need 510(k) help? Get matched with a consultant</a>')
+    if p.get('form_top'):
+        # Lead-first page: form right under the short answer, single column, no sidebar duplicate.
+        art = art.replace('<!--form-->', form, 1)
+        body = (f'<div class="post" style="max-width:820px">{art}{rel_html}</div>'
+                f'<a class="fab" href="#help">Get matched with a 510(k) consultant</a>'
+                '<script>(function(){var f=document.querySelector(".fab"),l=document.getElementById("help");if(f&&l&&"IntersectionObserver" in window)new IntersectionObserver(function(e){f.style.display=e[0].isIntersecting?"none":""}).observe(l)})()</script>')
+    else:
+        body = (f'<div class="cols"><div class="main">{art}{rel_html}</div>'
+                f'<aside class="side">{form}</aside></div><a class="fab" href="#help">Need 510(k) help? Get matched with a consultant</a>')
     ld = [{"@context": "https://schema.org", "@type": "Article", "headline": p['h1'], "description": p['description'],
            "datePublished": p['published'], "dateModified": p.get('updated') or p['published'], "mainEntityOfPage": SITE + path,
            "author": {"@type": "Organization", "name": "510k Database", "url": SITE + '/about/'},

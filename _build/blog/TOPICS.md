@@ -27,9 +27,10 @@ fda-product-code, 510k-submission-process, fda-device-classification, de-novo-pa
 9. 510(k) exempt devices: 510k exempt / exemption 70 each.
 10. Finding a 510(k) consultant (lead page): fda 510k consultant 70 (7), 510k consultant 40, CPC $24-51.
 
-## Batch 3 ideas
-- Substantial equivalence explained (90, KD 10)
-- 510(k) summary: what it contains (70, KD 29)
+## Batch 3 (PR #4, 2026-12-14)
+find-a-510k-consultant (lead page), substantial-equivalence, 510k-summary.
+Pace: 2-3 guides a week (moran 2026-12-14), each linking to indexed product-code and company pages.
+
+## Batch 3 ideas (remaining)
 - 510(k) exempt devices (70)
-- Finding a 510(k) consultant (fda 510k consultant 70, KD 7; CPC $24-51; strongest lead intent)
 - Data pages: AI/ML devices cleared per year (QIH etc.), top companies by clearances per year
