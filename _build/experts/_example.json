@@ -1,0 +1,17 @@
+{
+  "status": "draft",
+  "name": "Jane Doe, RAC",
+  "job_title": "FDA Regulatory Affairs Consultant",
+  "short_title": "RAC, regulatory consultant",
+  "org": "Example Regulatory LLC",
+  "org_url": "https://example.com",
+  "website": "https://example.com",
+  "linkedin": "https://www.linkedin.com/in/example",
+  "same_as": [],
+  "photo": "/experts/jane-doe/photo.jpg",
+  "credentials": ["Regulatory Affairs Certification (RAC-Devices)", "Correspondent on 40+ cleared 510(k)s since 2015"],
+  "areas": ["510(k) submissions", "Predicate device strategy", "Pre-Submissions", "De Novo"],
+  "bio": "<p>Jane has prepared FDA submissions for medical device companies since 2010.</p>",
+  "meta_description": "Jane Doe, RAC, is an FDA regulatory consultant who reviews 510(k) guides on 510k Database.",
+  "updated": "2026-12-20"
+}

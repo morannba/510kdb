@@ -7,6 +7,11 @@ Articles live in _build/blog/<slug>.html. Each file starts with a JSON header in
 <!--meta ... --> (title, description, h1, published, updated, status, cta, faq, related),
 followed by the article body as HTML. Only status "published" is built.
 
+Expert reviewers live in _build/experts/<slug>.json (see README.md there). An article whose header
+has "reviewed_by": "<expert slug>" (and optional "reviewed": "YYYY-MM-DD") gets a "Reviewed by" line
+and WebPage reviewedBy/lastReviewed schema; each published expert gets /experts/<slug>/ (ProfilePage +
+Person with sameAs) and an /experts/ index.
+
 Writes: blog/index.html, blog/<slug>/index.html, sitemap-blog.xml, adds sitemap-blog.xml to
 sitemap.xml, and refreshes a "510(k) guides" block (between <!--blog--> markers) on the home,
 glossary, about, product-code and specialty index pages. Safe to run again.
@@ -20,6 +25,7 @@ ap.add_argument('--gtm-id', default='GTM-TGT64XRL')
 A = ap.parse_args()
 SITE, OUT = A.site_url.rstrip('/'), A.site
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'blog')
+EXP_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'experts')
 esc = lambda s: html.escape(str(s or ''), quote=True)
 
 # Reuse the live header/footer from an existing generated page so the blog matches the site.
@@ -55,7 +61,7 @@ BLOG_CSS = ('<style>.post{max-width:760px}.post h2{font-size:22px;margin:32px 0 
             '.post .note{background:#fff8e6;border:1px solid #f0dca8;border-radius:10px;padding:12px 16px;font-size:15px}'
             '.post .note a[href="#help"]{display:inline-block;margin-top:6px;padding:6px 12px;border-radius:6px;background:var(--brand);color:#fff;font-weight:600;text-decoration:none}'
             '.post .tldr{background:#fff;border-left:4px solid var(--brand);padding:12px 16px;border-radius:6px;margin:14px 0}'
-            '.meta{color:var(--mute);font-size:13px;margin:0 0 6px}.posts a{display:block;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0;color:var(--ink)}'
+            '.meta{color:var(--mute);font-size:13px;margin:0 0 6px}.reviewed{font-size:14px;margin:0 0 10px;color:#24333e}.reviewed:before{content:"\\2713  ";color:var(--brand);font-weight:700}.posts a{display:block;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0;color:var(--ink)}'
             '.posts a b{display:block;font-size:17px;color:var(--brand)}.posts a small{color:var(--mute)}</style>')
 
 
@@ -94,8 +100,37 @@ def fmt(d):
     return datetime.date.fromisoformat(d).strftime('%B %-d, %Y')
 
 
+def load_experts():
+    # _build/experts/<slug>.json. Only status "published" is built or linked; see _build/experts/README.md.
+    ex = {}
+    for fn in sorted(glob.glob(os.path.join(EXP_SRC, '*.json'))):
+        e = json.load(open(fn))
+        e['slug'] = os.path.basename(fn)[:-5]
+        if e.get('status', 'draft') == 'published': ex[e['slug']] = e
+    return ex
+
+
+def person_ld(e, full=False):
+    url = SITE + f"/experts/{e['slug']}/"
+    d = {"@type": "Person", "@id": url + '#person', "name": e['name'], "url": url}
+    if e.get('job_title'): d['jobTitle'] = e['job_title']
+    same = [u for u in (e.get('linkedin'), e.get('website'), *e.get('same_as', [])) if u]
+    if same: d['sameAs'] = same
+    if not full: return d
+    if e.get('org'): d['worksFor'] = {"@type": "Organization", "name": e['org'], **({"url": e['org_url']} if e.get('org_url') else {})}
+    if e.get('photo'): d['image'] = SITE + e['photo'] if e['photo'].startswith('/') else e['photo']
+    if e.get('areas'): d['knowsAbout'] = e['areas']
+    if e.get('credentials'): d['hasCredential'] = [{"@type": "EducationalOccupationalCredential", "name": c} for c in e['credentials']]
+    if e.get('bio'): d['description'] = re.sub('<[^>]+>', '', e['bio'])[:300]
+    return d
+
+
 posts = load()
 by_slug = {p['slug']: p for p in posts}
+experts = load_experts()
+for p in posts:
+    if p.get('reviewed_by') and p['reviewed_by'] not in experts:
+        print(f"warning: {p['slug']}: reviewer '{p['reviewed_by']}' is not a published expert, no review line shown")
 
 for p in posts:
     path = f"/blog/{p['slug']}/"
@@ -110,6 +145,12 @@ for p in posts:
     form = lead_form(f"blog: {p['slug']}", cta.get('heading', 'Need help with your 510(k) submission?'),
                      cta.get('text', 'Get matched with an experienced FDA regulatory consultant for predicate research, 510(k) preparation, De Novo or FDA questions. Free, no obligation.'))
     meta_line = f'<p class="meta">Published {fmt(p["published"])}' + (f' · Updated {fmt(p["updated"])}' if p.get('updated') and p['updated'] != p['published'] else '') + ' · 510k Database</p>'
+    rv = experts.get(p.get('reviewed_by'))
+    if rv:
+        rdate = p.get('reviewed') or p.get('updated') or p['published']
+        ttl = rv.get('short_title') or rv.get('job_title')
+        meta_line += (f'<p class="reviewed">Reviewed by <a href="/experts/{rv["slug"]}/">{esc(rv["name"])}</a>'
+                      + (f', {esc(ttl)}' if ttl else '') + f' · {fmt(rdate)}</p>')
     art = f'<article class="post"><h1>{esc(p["h1"])}</h1>{meta_line}{p["body"]}{faq_html}</article>'
     if p.get('form_top'):
         # Lead-first page: form right under the short answer, single column, no sidebar duplicate.
@@ -124,10 +165,46 @@ for p in posts:
            "datePublished": p['published'], "dateModified": p.get('updated') or p['published'], "mainEntityOfPage": SITE + path,
            "author": {"@type": "Organization", "name": "510k Database", "url": SITE + '/about/'},
            "publisher": {"@type": "Organization", "name": "510k Database", "url": SITE + '/'}}]
+    if rv:
+        # reviewedBy / lastReviewed live on WebPage in schema.org; the Article points at that page.
+        ld[0]['mainEntityOfPage'] = {"@id": SITE + path}
+        ld.append({"@context": "https://schema.org", "@type": "WebPage", "@id": SITE + path, "url": SITE + path, "name": p['title'],
+                   "reviewedBy": person_ld(rv), "lastReviewed": rdate})
     if faq:
         ld.append({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": re.sub('<[^>]+>', '', a)}} for q, a in faq]})
     render(path, p['title'], p['description'], body, [('Home', '/'), ('Guides', '/blog/'), (p['h1'], None)], ld, 'article')
+
+# ---- expert reviewer pages ----
+EXP_CSS = ('<style>.exp{display:flex;gap:20px;align-items:flex-start;margin:10px 0 20px}.exp img{width:140px;height:140px;border-radius:50%;object-fit:cover;flex:none}'
+           '.exp .links a{display:inline-block;margin:6px 10px 0 0;font-weight:600}.creds{padding-left:18px}@media(max-width:600px){.exp{flex-direction:column}}</style>')
+for e in experts.values():
+    path = f"/experts/{e['slug']}/"
+    reviewed = [p for p in posts if p.get('reviewed_by') == e['slug']]
+    links = ''.join(f'<a href="{esc(u)}" rel="noopener" target="_blank">{esc(t)}</a>' for t, u in
+                    (('LinkedIn', e.get('linkedin')), (e.get('org') or 'Website', e.get('website'))) if u)
+    creds = ''.join(f'<li>{esc(c)}</li>' for c in e.get('credentials', []))
+    body = (f'{EXP_CSS}<div class="post" style="max-width:820px"><div class="exp">'
+            + (f'<img src="{esc(e["photo"])}" alt="{esc(e["name"])}" width="140" height="140">' if e.get('photo') else '')
+            + f'<div><h1 style="margin:0">{esc(e["name"])}</h1><p class="lead" style="margin:4px 0">{esc(e.get("job_title", ""))}'
+            + (f', {esc(e["org"])}' if e.get('org') else '') + f'</p><p class="links">{links}</p></div></div>'
+            + (f'<h2>About</h2>{e["bio"]}' if e.get('bio') else '')
+            + (f'<h2>Credentials and experience</h2><ul class="creds">{creds}</ul>' if creds else '')
+            + (f'<h2>Areas of expertise</h2><p>{esc(", ".join(e["areas"]))}</p>' if e.get('areas') else '')
+            + ('<h2>Guides reviewed</h2><div class="posts">' + ''.join(
+                f'<a href="/blog/{r["slug"]}/"><b>{esc(r["h1"])}</b><small>Reviewed {fmt(r.get("reviewed") or r.get("updated") or r["published"])}</small></a>' for r in reviewed) + '</div>' if reviewed else '')
+            + '<p class="muted">Expert reviewers check our guides for regulatory accuracy. The 510k Database is independent and not affiliated with the FDA. '
+              '<a href="/experts/">All reviewers</a></p></div>')
+    ld = [{"@context": "https://schema.org", "@type": "ProfilePage", "url": SITE + path, "mainEntity": person_ld(e, full=True)}]
+    render(path, f"{e['name']}, {e.get('job_title', 'Expert reviewer')} | 510k Database",
+           (e.get('meta_description') or f"{e['name']} reviews 510(k) guides on 510k Database. {e.get('job_title', '')}").strip(), body,
+           [('Home', '/'), ('Expert reviewers', '/experts/'), (e['name'], None)], ld, 'profile')
+if experts:
+    render('/experts/', 'Expert reviewers | 510k Database',
+           'The FDA regulatory professionals who review the 510(k) guides on 510k Database for accuracy.',
+           '<div class="post" style="max-width:820px"><h1>Expert reviewers</h1><p class="lead">Our 510(k) guides are checked by working FDA regulatory professionals.</p><div class="posts">'
+           + ''.join(f'<a href="/experts/{e["slug"]}/"><b>{esc(e["name"])}</b><small>{esc(e.get("job_title", ""))}{", " + esc(e["org"]) if e.get("org") else ""}</small></a>' for e in experts.values())
+           + '</div></div>', [('Home', '/'), ('Expert reviewers', None)])
 
 idx = ('<h1>510(k) guides</h1><p class="lead">Practical, data-backed guides to the FDA 510(k) process: review times, costs, predicates and pathways. '
        'Every number comes from the FDA 510(k) database behind this site or from an official FDA source.</p><div class="posts">'
@@ -139,6 +216,8 @@ render('/blog/', '510(k) Guides: FDA Clearance Process, Costs and Review Times |
 # ---- sitemap ----
 urls = [(SITE + '/blog/', max([p.get('updated') or p['published'] for p in posts] or ['']))] + \
        [(SITE + f'/blog/{p["slug"]}/', p.get('updated') or p['published']) for p in posts]
+if experts:
+    urls += [(SITE + '/experts/', urls[0][1])] + [(SITE + f'/experts/{e["slug"]}/', e.get('updated', urls[0][1])) for e in experts.values()]
 open(os.path.join(OUT, 'sitemap-blog.xml'), 'w').write(
     '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
     + ''.join(f'<url><loc>{u}</loc><lastmod>{d}</lastmod></url>' for u, d in urls) + '</urlset>')
@@ -167,4 +246,4 @@ if os.path.exists(lf):
     t += '\n\n## Guides\n' + ''.join(f'- [{p["h1"]}]({SITE}/blog/{p["slug"]}/): {p["description"]}\n' for p in posts)
     open(lf, 'w').write(t)
 
-print(f'built {len(posts)} posts')
+print(f'built {len(posts)} posts, {len(experts)} expert pages')
